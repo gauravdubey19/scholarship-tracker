@@ -1,0 +1,170 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id              String         @id @default(uuid())
+  name            String
+  email           String         @unique
+  password        String
+  phone           String?
+  college         String?
+  gpa             Float?
+  country         String?
+  degree          String?
+  field_of_study  String?
+  role            String         @default("USER") // USER | ADMIN
+
+  applications    Application[]
+  notifications   Notification[]
+  bankDetails     BankDetail[]
+  documents       Document[]
+  calendarEvents  CalendarEvent[]
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+}
+
+model BankDetail {
+  id                       String   @id @default(uuid())
+  user_id                  String
+  encrypted_account_number String
+  encrypted_ifsc           String
+  bank_name                String
+
+  user      User     @relation(fields: [user_id], references: [id])
+  createdAt DateTime @default(now())
+}
+
+model Scholarship {
+  id                  String         @id @default(uuid())
+  title               String
+  provider            String
+  amount              Float?
+  deadline            DateTime
+  eligibility_rules   String?
+  application_link    String?
+  source_website      String?
+  category            String?        // "Merit Based" | "Need Based" | "SC/ST/OBC" | "Girl Student" | "Minority" | "Sports" | "General"
+  required_documents  String?        // JSON array stored as string
+  mode                String?        // "Online" | "Offline"
+  min_marks           Float?         // minimum marks % required
+  max_income          Float?         // max family income in lakhs
+  education_level     String?        // "School" | "Undergraduate" | "Postgraduate" | "PhD" | "Diploma"
+  created_by_admin    Boolean        @default(false)
+
+  applications     Application[]
+  documents        Document[]
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+}
+
+// Scholarship lifecycle: submitted → document_verification → bank_verification → allocated → sanctioned → fund_transferred
+model Application {
+  id                    String      @id @default(uuid())
+  user_id               String
+  scholarship_id        String
+  status                String      @default("submitted")
+  documents             String?     // legacy JSON, kept for backward compat
+  applied_date          DateTime?
+  notes                 String?
+  fund_status           String?     // null | "transferred"
+  transfer_date         DateTime?
+  transaction_reference String?
+  claim_duration_years  Int?
+  amount_per_year       Float?
+  community             String?
+
+  user            User        @relation(fields: [user_id], references: [id])
+  scholarship     Scholarship @relation(fields: [scholarship_id], references: [id])
+  uploadedDocs    Document[]
+  trackingHistory ApplicationTracking[]
+
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  @@unique([user_id, scholarship_id])
+}
+
+// Document uploaded by a student for an application
+model Document {
+  id                     String    @id @default(uuid())
+  user_id                String
+  scholarship_id         String
+  application_id         String
+  document_type          String    // e.g. "Aadhaar Card", "Income Certificate"
+  file_url               String    // base64 data URL for dev
+  status                 String    @default("pending_verification") // pending_verification | verified | rejected | reupload_requested
+  uploaded_at            DateTime  @default(now())
+  verified_by_admin      Boolean   @default(false)
+  admin_notes            String?
+  verified_by            String?   // admin user id who verified
+  verification_timestamp DateTime? // when verified/rejected
+
+  user         User        @relation(fields: [user_id], references: [id])
+  scholarship  Scholarship @relation(fields: [scholarship_id], references: [id])
+  application  Application @relation(fields: [application_id], references: [id])
+
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  @@unique([application_id, document_type])
+}
+
+// Tracks each stage transition of an application through the pipeline
+model ApplicationTracking {
+  id               String   @id @default(uuid())
+  application_id   String
+  student_id       String
+  scholarship_id   String
+  stage_name       String   // submitted | document_verification | bank_verification | allocated | sanctioned | fund_transferred
+  stage_status     String   @default("completed") // completed | in_progress | pending
+  updated_by       String?  // admin user id or "system"
+  admin_notes      String?
+  update_timestamp DateTime @default(now())
+
+  application  Application @relation(fields: [application_id], references: [id])
+
+  createdAt    DateTime    @default(now())
+}
+
+// Calendar events for deadlines, submissions, verifications, fund transfers
+model CalendarEvent {
+  id       String    @id @default(uuid())
+  type     String    // deadline | application | verification | fund_transfer
+  title    String
+  date     DateTime
+  metadata String?   // JSON string with extra info
+  user_id  String?   // null = admin-visible / all; set = student-specific
+
+  user     User?     @relation(fields: [user_id], references: [id])
+
+  createdAt DateTime @default(now())
+}
+
+model Notification {
+  id             String    @id @default(uuid())
+  user_id        String
+  message        String
+  type           String
+  scheduled_time DateTime
+  is_read        Boolean   @default(false)
+
+  user           User      @relation(fields: [user_id], references: [id])
+
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+}
+
+model ScraperLog {
+  id                  String   @id @default(uuid())
+  source              String
+  scholarships_found  Int      @default(0)
+  scholarships_added  Int      @default(0)
+  status              String   // SUCCESS | FAILED
+  error_message       String?
+  ran_at              DateTime @default(now())
+}

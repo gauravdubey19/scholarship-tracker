@@ -1,0 +1,46 @@
+Starting dev seed...
+Admin user created/verified: admin@scholarship.com
+PrismaClientValidationError: 
+Invalid `prisma.user.upsert()` invocation in
+C:\Users\Bixbie\Documents\event\Smart-Scholarship-Application-Tracker\backend\prisma\devSeed.ts:52:37
+
+  49 
+  50 const students: Record<string, any> = {};
+  51 for (const data of studentsData) {
+→ 52     const s = await prisma.user.upsert({
+           where: {
+             email: "arjun@test.com"
+           },
+           update: {},
+           create: {
+             name: "Arjun Kumar",
+             email: "arjun@test.com",
+             password: "$2b$10$17jAkHwCF/d9GYsFrhhp4Ojxk6VrToMFdOdWPufloA2jaf9M58Ma2",
+             role: "USER",
+             community: "SC",
+             ~~~~~~~~~
+         ?   id?: String,
+         ?   phone?: String | Null,
+         ?   college?: String | Null,
+         ?   gpa?: Float | Null,
+         ?   country?: String | Null,
+         ?   degree?: String | Null,
+         ?   field_of_study?: String | Null,
+         ?   createdAt?: DateTime,
+         ?   updatedAt?: DateTime,
+         ?   applications?: ApplicationCreateNestedManyWithoutUserInput,
+         ?   notifications?: NotificationCreateNestedManyWithoutUserInput,
+         ?   bankDetails?: BankDetailCreateNestedManyWithoutUserInput,
+         ?   documents?: DocumentCreateNestedManyWithoutUserInput,
+         ?   calendarEvents?: CalendarEventCreateNestedManyWithoutUserInput
+           }
+         })
+
+Unknown argument `community`. Available options are marked with ?.
+    at wn (C:\Users\Bixbie\Documents\event\Smart-Scholarship-Application-Tracker\backend\node_modules\@prisma\client\runtime\library.js:29:1363)
+    at $n.handleRequestError (C:\Users\Bixbie\Documents\event\Smart-Scholarship-Application-Tracker\backend\node_modules\@prisma\client\runtime\library.js:121:6958)
+    at $n.handleAndLogRequestError (C:\Users\Bixbie\Documents\event\Smart-Scholarship-Application-Tracker\backend\node_modules\@prisma\client\runtime\library.js:121:6623)
+    at $n.request (C:\Users\Bixbie\Documents\event\Smart-Scholarship-Application-Tracker\backend\node_modules\@prisma\client\runtime\library.js:121:6307)
+    at async l (C:\Users\Bixbie\Documents\event\Smart-Scholarship-Application-Tracker\backend\node_modules\@prisma\client\runtime\library.js:130:9633) {
+  clientVersion: '5.22.0'
+}
